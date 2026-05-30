@@ -47,6 +47,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    function normalizeYaml(text) {
+        const lines = text.split('\n');
+        const nonEmpty = lines.filter(l => l.trim().length > 0);
+        if (!nonEmpty.length) return text;
+
+        const minIndent = nonEmpty.reduce((min, l) => {
+            return Math.min(min, l.match(/^(\s*)/)[1].length);
+        }, Infinity);
+
+        return lines.map(line => {
+            const dedented = minIndent > 0 ? line.slice(minIndent) : line;
+            // Fix "key:value" → "key: value", skipping "key:", "key: value", "http://..."
+            return dedented.replace(/^(\s*[^:]+):([^\s/])/, '$1: $2');
+        }).join('\n');
+    }
+
     function convert() {
         const yamlText = yamlInput.value;
         if (!yamlText.trim()) {
@@ -55,7 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            const obj = jsyaml.load(yamlText);
+            const obj = jsyaml.load(normalizeYaml(yamlText));
             let pythonCode = '';
 
             for (const [key, value] of Object.entries(obj)) {
